@@ -41,6 +41,9 @@ templ generate                            # regenerate *_templ.go from .templ fi
 
 **`buildflow` needs direnv (`.envrc`), not just the devShell** — it is a system binary that inherits the ambient shell and ignores both the flake devShell and `.buildflow.yml` env config. The gitignored `.envrc` (`use flake` + `export GOWORK=off`) is what propagates the toolchain and `GOWORK=off`. Symptom of a missing/un-allowed `.envrc`: an old ambient toolchain failing with `go.mod requires go >= X`, or a workspace-mode `SECURITY ERROR`.
 
+- Plain `buildflow` is the canonical gate (`--dry-run --verbose` first); never overlap two
+  full BuildFlow runs (SQLITE_BUSY on every checkpoint).
+
 ## Dependencies
 
 Two library dependencies, both `github.com/larsartmann/*`: `go-branded-id` (phantom-type branded IDs, `EventID = brandid.ID[eventBrand, string]`) and `go-error-family` (structured error wrapping with severity categories). One example-only dependency: `a-h/templ` for the browser examples — the library never imports it; the generated `*_templ.go` files are checked in, so consumers never need the templ CLI.
