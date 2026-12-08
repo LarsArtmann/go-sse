@@ -8,6 +8,6 @@ require (
 )
 
 require (
-	github.com/larsartmann/go-branded-id v0.7.0 // indirect
+	github.com/larsartmann/go-branded-id v0.8.0 // indirect
 	github.com/larsartmann/go-error-family v0.12.0 // indirect
 )
