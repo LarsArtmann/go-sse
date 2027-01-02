@@ -26,7 +26,7 @@ examples, and Chromium's `event_source_parser_test.cc` cases, each carrying
 a `url` citation and, where the reason is not obvious from the wire bytes,
 a `notes` field explaining the pinned behavior.
 
-- `sseparse.Corpus()` / `sseparse.MustCorpus()` load it as data — for this
+- `sseparse.Corpus()` / `assert.MustCorpus()` load it as data — for this
   repo's own tests AND for third-party parsers that want to assert against
   the same vectors with no sseparse parsing code in the loop.
 - The JSON is byte-canonical-gated (`MarshalIndent`, two-space indent,

@@ -27,7 +27,9 @@ docs aligned.
 | Replay             | Sending missed events (those after a given `Last-Event-ID`) to a reconnecting client before resuming live delivery.                                                            | `Replay` in `replay.go`                    |
 | EventStore         | Consumer-implemented interface that returns events strictly after a given id, ascending. Backs `Replay`.                                                                       | `EventStore` in `replay.go`                |
 | FilteredEventStore | An `EventStore` that additionally supports pushing a predicate into its retrieval query, so the replay budget is spent on matching events only.                                | `FilteredEventStore` in `replay.go`        |
-| ReplayFiltered     | Replays only events matching a predicate. Uses `FilteredEventStore` (efficient path) when available; falls back to `EventsAfter` + post-filter (correct path).                 | `ReplayFiltered` in `replay.go`            |
+| ReplayFiltered       | Replays only events matching a predicate. Uses `FilteredEventStore` (efficient path) when available; falls back to `EventsAfter` + post-filter (correct path).                 | `ReplayFiltered` in `replay.go`            |
+| ReplayEvents         | Fetch-only counterpart to `Replay`: retrieves events strictly after `Last-Event-ID` with Replay's error contract without writing to a stream (used by deduplicating mediators). | `ReplayEvents`, `ReplayFilteredEvents` in `replay.go` |
+| FlushPending         | Opt-in `StreamReader` method that surfaces a final unterminated frame at clean EOF without altering WHATWG § 9.2.6 discard semantics for `Next` / `ReadEvents`.               | `StreamReader.FlushPending` in `sseparse/reader.go`   |
 | Branded ID         | A phantom-type-wrapped string (`brandid.ID[eventBrand, string]`) that prevents accidental cross-assignment with other string IDs.                                              | `EventID` in `event.go`                    |
 
 ## Bounded context
