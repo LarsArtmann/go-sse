@@ -123,6 +123,12 @@ jobs:
           GOWORK: off
       - run: go tool cover -func=sseparse-coverage.out
         working-directory: sseparse
+      - run: go test ./assert -coverprofile=sseparse-assert-coverage.out -covermode=atomic
+        working-directory: sseparse
+        env:
+          GOWORK: off
+      - run: go tool cover -func=sseparse-assert-coverage.out
+        working-directory: sseparse
 
   coverage-gate:
     name: Coverage gate
