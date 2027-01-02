@@ -2,6 +2,7 @@ package sseparse_test
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -37,5 +38,48 @@ func TestModuleStaysZeroDependency(t *testing.T) {
 
 		t.Errorf("go.mod requires a third-party module (%q) — sseparse must stay "+
 			"dependency-free; see the test comment for alternatives", line)
+	}
+}
+
+// TestPackageSurfaceStaysTestingFree guards the production-consumer contract
+// (issue #26): importing the parser must not link `testing` into a binary.
+// Every non-test .go file in the module outside the assert subpackage must be
+// free of a testing import — the TB-taking helpers all live in
+// [github.com/larsartmann/go-sse/sseparse/assert], whose whole surface takes
+// testing.TB by design.
+func TestPackageSurfaceStaysTestingFree(t *testing.T) {
+	t.Parallel()
+
+	err := filepath.WalkDir(".", func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+
+		if d.IsDir() {
+			if d.Name() == "assert" || d.Name() == "testdata" {
+				return filepath.SkipDir
+			}
+
+			return nil
+		}
+
+		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+
+		content, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+
+		if strings.Contains(string(content), `"testing"`) {
+			t.Errorf("%s imports \"testing\" — the parser surface must stay "+
+				"testing-free; move the helper to sseparse/assert", path)
+		}
+
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("walk sseparse package: %v", err)
 	}
 }
