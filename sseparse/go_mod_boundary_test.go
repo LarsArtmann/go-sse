@@ -50,13 +50,13 @@ func TestModuleStaysZeroDependency(t *testing.T) {
 func TestPackageSurfaceStaysTestingFree(t *testing.T) {
 	t.Parallel()
 
-	err := filepath.WalkDir(".", func(path string, d os.DirEntry, err error) error {
+	err := filepath.WalkDir(".", func(path string, entry os.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 
-		if d.IsDir() {
-			if d.Name() == "assert" || d.Name() == "testdata" {
+		if entry.IsDir() {
+			if entry.Name() == "assert" || entry.Name() == "testdata" {
 				return filepath.SkipDir
 			}
 

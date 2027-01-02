@@ -7,19 +7,17 @@ import (
 	"github.com/larsartmann/go-sse/sseparse"
 )
 
-// errTestReadFailure and failingReader mirror the reader_test.go fixtures of
+// readFailureError and failingReader mirror the reader_test.go fixtures of
 // the sseparse package: a reader whose Read always fails, so the Must*
 // helpers' error paths are reachable.
-var errTestReadFailure = errTestFailure{}
+type readFailureError string
 
-type errTestFailure struct{}
-
-func (errTestFailure) Error() string { return "test: simulated read failure" }
+func (e readFailureError) Error() string { return string(e) }
 
 type failingReader struct{}
 
 func (failingReader) Read(p []byte) (int, error) {
-	return 0, errTestReadFailure
+	return 0, readFailureError("test: simulated read failure")
 }
 
 func TestMustReadEvents(t *testing.T) {

@@ -7,15 +7,20 @@ import (
 	"github.com/larsartmann/go-sse/sseparse"
 )
 
-// must returns v, failing the test through tb when err is non-nil. The Must*
-// helpers share it so the failure branch has package-local test coverage: the
-// wrapped sseparse calls have no injectable failure ([sseparse.Corpus] decodes
-// compile-time-embedded bytes).
-func must[T any](tb testing.TB, v T, err error, format string, args ...any) T {
+// must runs fn and returns its value, failing the test through tb when err is
+// non-nil. Every Must* helper delegates here so the fatal branch has direct
+// package-local test coverage even for [MustCorpus], whose underlying
+// [sseparse.Corpus] call has no injectable failure outside package sseparse.
+func must[T any](tb testing.TB, fn func() (T, error), format string, args ...any) T {
 	tb.Helper()
 
+	v, err := fn()
 	if err != nil {
 		tb.Fatalf(format, append(args, err)...)
+
+		var zero T
+
+		return zero
 	}
 
 	return v
@@ -27,7 +32,9 @@ func must[T any](tb testing.TB, v T, err error, format string, args ...any) T {
 func MustReadEvents(tb testing.TB, r io.Reader, opts ...sseparse.ReadOption) []sseparse.Event {
 	tb.Helper()
 
-	return must(tb, sseparse.ReadEvents(r, opts...), "read SSE events: %v")
+	return must(tb, func() ([]sseparse.Event, error) {
+		return sseparse.ReadEvents(r, opts...)
+	}, "read SSE events: %v")
 }
 
 // MustReadNEvents is like [sseparse.ReadNEvents] but calls t.Fatal on error.
@@ -37,10 +44,17 @@ func MustReadEvents(tb testing.TB, r io.Reader, opts ...sseparse.ReadOption) []s
 //
 // For repeated reads on the same live stream, prefer [sseparse.StreamReader] +
 // [MustReadNextEvent] to avoid losing buffered data between calls.
-func MustReadNEvents(tb testing.TB, r io.Reader, count int, opts ...sseparse.ReadOption) []sseparse.Event {
+func MustReadNEvents(
+	tb testing.TB,
+	r io.Reader,
+	count int,
+	opts ...sseparse.ReadOption,
+) []sseparse.Event {
 	tb.Helper()
 
-	return must(tb, sseparse.ReadNEvents(r, count, opts...), "read %d SSE events: %v", count)
+	return must(tb, func() ([]sseparse.Event, error) {
+		return sseparse.ReadNEvents(r, count, opts...)
+	}, "read %d SSE events: %v", count)
 }
 
 // MustReadNextEvent reads the next event from sr and calls tb.Fatal on error.
@@ -49,7 +63,7 @@ func MustReadNEvents(tb testing.TB, r io.Reader, count int, opts ...sseparse.Rea
 func MustReadNextEvent(tb testing.TB, sr *sseparse.StreamReader) sseparse.Event {
 	tb.Helper()
 
-	return must(tb, sr.Next(), "read SSE event: %v")
+	return must(tb, sr.Next, "read SSE event: %v")
 }
 
 // MustCorpus is like [sseparse.Corpus] but calls tb.Fatal on error. Accepts
@@ -59,5 +73,5 @@ func MustReadNextEvent(tb testing.TB, sr *sseparse.StreamReader) sseparse.Event 
 func MustCorpus(tb testing.TB) []sseparse.ConformanceVector {
 	tb.Helper()
 
-	return must(tb, sseparse.Corpus(), "load WPT format corpus: %v")
+	return must(tb, sseparse.Corpus, "load WPT format corpus: %v")
 }

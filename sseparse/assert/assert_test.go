@@ -186,7 +186,9 @@ func TestMust_FatalsOnError(t *testing.T) {
 	t.Parallel()
 
 	tb := &recordingTB{}
-	got := must(tb, 0, errors.New("boom"), "wrapped: %v")
+	got := must(tb, func() (int, error) {
+		return 7, errors.New("boom")
+	}, "wrapped: %v")
 
 	if got != 0 {
 		t.Errorf("must returned %d after a fatal, want the zero value", got)
@@ -197,7 +199,9 @@ func TestMust_FatalsOnError(t *testing.T) {
 	}
 
 	tbWithArgs := &recordingTB{}
-	must(tbWithArgs, 0, errors.New("boom"), "count %d: %v", 3)
+	must(tbWithArgs, func() (int, error) {
+		return 7, errors.New("boom")
+	}, "count %d: %v", 3)
 
 	if len(tbWithArgs.fatals) != 1 || !strings.Contains(tbWithArgs.fatals[0], "count 3: boom") {
 		t.Errorf("expected formatted fatal with args; got %v", tbWithArgs.fatals)
@@ -207,7 +211,10 @@ func TestMust_FatalsOnError(t *testing.T) {
 func TestMust_ReturnsValueOnSuccess(t *testing.T) {
 	t.Parallel()
 
-	if got := must(t, 7, nil, "never: %v"); got != 7 {
+	got := must(t, func() (int, error) {
+		return 7, nil
+	}, "never: %v")
+	if got != 7 {
 		t.Errorf("must returned %d, want 7", got)
 	}
 }

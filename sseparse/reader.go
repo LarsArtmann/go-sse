@@ -212,16 +212,16 @@ func (sr *StreamReader) Next() (Event, error) {
 // lines is never truncated early. The returned event carries the sticky
 // id:/retry: state in effect at EOF, exactly as a dispatched frame would.
 func (sr *StreamReader) FlushPending() (Event, bool) {
-if !sr.eof || len(sr.parser.frame.DataLines) == 0 {
-	return Event{}, false
-}
+	if !sr.eof || len(sr.parser.frame.DataLines) == 0 {
+		return Event{}, false
+	}
 
-evt := sr.parser.frame
-evt.ID = sr.parser.lastID
-evt.Retry = sr.parser.retry
-sr.parser.frame = Event{}
+	evt := sr.parser.frame
+	evt.ID = sr.parser.lastID
+	evt.Retry = sr.parser.retry
+	sr.parser.frame = Event{}
 
-return evt, true
+	return evt, true
 }
 
 // streamParser holds the spec-mandated parsing state of one event stream.
