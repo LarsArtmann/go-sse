@@ -7,48 +7,59 @@ of [ssetest](../ssetest/), extractable without go-sse in your module graph.
 go get github.com/larsartmann/go-sse/sseparse
 ```
 
-> Tagged `sseparse/v0.1.0` (2026-09-29): `go get` resolves to the latest
-> `sseparse/vX.Y.Z` tag; pass `@v0.1.0` explicitly to pin an exact version.
+> Tagged `sseparse/v0.3.0` (2027-01-02): `go get` resolves to the latest
+> `sseparse/vX.Y.Z` tag; pass `@v0.3.0` explicitly to pin an exact version.
 
 `sseparse` implements the WHATWG HTML Living Standard
 [§ 9.2.6](https://html.spec.whatwg.org/multipage/server-sent-events.html#parsing-an-event-stream)
 event-stream interpretation: what a browser's `EventSource` parses, nothing
-more and nothing less. It has **no third-party dependencies** — no go-sse, no
-go-branded-id, no go-error-family — so unix-socket daemons, protocol
-libraries, and other SSE parsers can adopt it (or its conformance corpus)
-without those modules landing in a hermetic build's module graph.
+more and nothing less. It has **no third-party dependencies** and **no
+`testing` import** — no go-sse, no go-branded-id, no go-error-family, and no
+test framework linked into production binaries — so unix-socket daemons,
+protocol libraries, proxies, and other SSE parsers can adopt it (or its
+conformance corpus) cleanly. The `testing.TB`-taking helpers (`Must*`,
+`Require*`) live in the sibling package
+`github.com/larsartmann/go-sse/sseparse/assert`.
 
 ## Parse SSE from any io.Reader
 
 ```go
 events, err := sseparse.ReadEvents(r)
 if err != nil {
-    t.Fatal(err)
+    return err
 }
-
-sseparse.RequireData(t, events[0], "hello")
+// In tests: assert.RequireData(t, events[0], "hello")
 ```
 
 Non-HTTP streams are the primary use case: unix sockets, pipes, captured
 response bodies. `ReadNEvents(r, n)` reads exactly N events from a live
 stream; `NewStreamReader(r)` keeps one scanner across many reads (no buffered
-data lost between calls):
+data lost between calls). If an upstream server closes the stream without a
+terminating blank line after the final `data:` frame, `FlushPending()`
+surfaces that frame on demand while keeping `Next()` strictly WHATWG-conformant:
 
 ```go
 reader := sseparse.NewStreamReader(conn)
 for {
     evt, err := reader.Next() // blocks until the next dispatch or EOF
     if err != nil {
+        if errors.Is(err, io.EOF) {
+            if pending, ok := reader.FlushPending(); ok {
+                handle(pending)
+            }
+        }
         break
     }
     handle(evt)
 }
 ```
 
+Finders (`FindByType`, `FilterByType`) and `EventsString` live in `sseparse`.
 Assertions (`RequireData`, `RequireEventID`, `RequireRetry`, `RequireDataJSON`,
-...) and finders (`FindByType`, `FilterByType`) operate on the parsed events.
-All `tb`-taking helpers accept [`testing.TB`](https://pkg.go.dev/testing#TB) —
-`*testing.T`, `*testing.B`, and Ginkgo's `GinkgoT()`.
+...) and `Must*` test helpers live in `github.com/larsartmann/go-sse/sseparse/assert`
+(and are also re-exported by `ssetest`). All `tb`-taking helpers accept
+[`testing.TB`](https://pkg.go.dev/testing#TB) — `*testing.T`, `*testing.B`,
+and Ginkgo's `GinkgoT()`.
 
 **IDs are raw wire strings by design.** `Event.ID` reports the `id:` value
 exactly as the wire carried it — the parser layer reports raw truth, so
@@ -80,7 +91,7 @@ no sseparse parsing code in the loop:
 func TestParserConformance(t *testing.T) {
     t.Parallel()
 
-    for _, vector := range sseparse.MustCorpus(t) {
+    for _, vector := range assert.MustCorpus(t) {
         t.Run(vector.Name, func(t *testing.T) {
             t.Parallel()
 
