@@ -5,17 +5,15 @@ import (
 	"testing"
 
 	"github.com/larsartmann/go-sse/sseparse"
-	"github.com/larsartmann/go-sse/sseparse/assert"
 )
 
-// This file re-exports the parsing and assertion core — the parser from
-// [github.com/larsartmann/go-sse/sseparse], the TB helpers from its
-// [github.com/larsartmann/go-sse/sseparse/assert] sibling — so existing
-// ssetest consumers keep compiling unchanged. The parser lives in its own
-// zero-dependency module so non-HTTP consumers (unix-socket daemons, other
-// SSE parsers wanting the WPT corpus as a spec oracle) can adopt it without
-// pulling go-sse, go-branded-id, or go-error-family into their module graph.
-// New code may import sseparse directly; every symbol here delegates to it.
+// This file re-exports the parsing and assertion core from
+// [github.com/larsartmann/go-sse/sseparse] so existing ssetest consumers keep
+// compiling unchanged. The parser lives in its own zero-dependency module so
+// non-HTTP consumers (unix-socket daemons, other SSE parsers wanting the WPT
+// corpus as a spec oracle) can adopt it without pulling go-sse,
+// go-branded-id, or go-error-family into their module graph. New code may
+// import sseparse directly; every symbol here delegates to it.
 
 // Event is an SSE event decoded from the wire format. See [sseparse.Event].
 type Event = sseparse.Event
@@ -49,14 +47,14 @@ func ReadNEvents(r io.Reader, count int, opts ...ReadOption) ([]Event, error) {
 func MustReadEvents(tb testing.TB, r io.Reader, opts ...ReadOption) []Event {
 	tb.Helper()
 
-	return assert.MustReadEvents(tb, r, opts...)
+	return sseparse.MustReadEvents(tb, r, opts...)
 }
 
 // MustReadNEvents is like [ReadNEvents] but calls tb.Fatal on error.
 func MustReadNEvents(tb testing.TB, r io.Reader, count int, opts ...ReadOption) []Event {
 	tb.Helper()
 
-	return assert.MustReadNEvents(tb, r, count, opts...)
+	return sseparse.MustReadNEvents(tb, r, count, opts...)
 }
 
 // StreamReader reads SSE events from a live stream one at a time. See
@@ -73,7 +71,7 @@ func NewStreamReader(r io.Reader, opts ...ReadOption) *StreamReader {
 func MustReadNextEvent(tb testing.TB, sr *StreamReader) Event {
 	tb.Helper()
 
-	return assert.MustReadNextEvent(tb, sr)
+	return sseparse.MustReadNextEvent(tb, sr)
 }
 
 // FindByType returns the first event whose type matches, along with true. See
@@ -95,57 +93,57 @@ func EventsString(events []Event) string {
 }
 
 // RequireEventCount fails the test unless events has exactly want events. See
-// [assert.RequireEventCount].
+// [sseparse.RequireEventCount].
 func RequireEventCount(tb testing.TB, events []Event, want int) {
 	tb.Helper()
 
-	assert.RequireEventCount(tb, events, want)
+	sseparse.RequireEventCount(tb, events, want)
 }
 
 // RequireEventType fails the test unless the event type matches want. See
-// [assert.RequireEventType].
+// [sseparse.RequireEventType].
 func RequireEventType(tb testing.TB, evt Event, want string) {
 	tb.Helper()
 
-	assert.RequireEventType(tb, evt, want)
+	sseparse.RequireEventType(tb, evt, want)
 }
 
 // RequireData fails the test unless the event payload exactly equals want. See
-// [assert.RequireData].
+// [sseparse.RequireData].
 func RequireData(tb testing.TB, evt Event, want string) {
 	tb.Helper()
 
-	assert.RequireData(tb, evt, want)
+	sseparse.RequireData(tb, evt, want)
 }
 
 // RequireDataContains fails the test unless the event payload contains
-// wantContains as a substring. See [assert.RequireDataContains].
+// wantContains as a substring. See [sseparse.RequireDataContains].
 func RequireDataContains(tb testing.TB, evt Event, wantContains string) {
 	tb.Helper()
 
-	assert.RequireDataContains(tb, evt, wantContains)
+	sseparse.RequireDataContains(tb, evt, wantContains)
 }
 
 // RequireEventID fails the test unless the SSE event ID matches want. See
-// [assert.RequireEventID].
+// [sseparse.RequireEventID].
 func RequireEventID(tb testing.TB, evt Event, want string) {
 	tb.Helper()
 
-	assert.RequireEventID(tb, evt, want)
+	sseparse.RequireEventID(tb, evt, want)
 }
 
 // RequireRetry fails the test unless the event's reconnection interval
-// matches want. See [assert.RequireRetry].
+// matches want. See [sseparse.RequireRetry].
 func RequireRetry(tb testing.TB, evt Event, want uint) {
 	tb.Helper()
 
-	assert.RequireRetry(tb, evt, want)
+	sseparse.RequireRetry(tb, evt, want)
 }
 
 // RequireDataJSON unmarshals the event payload as JSON into a fresh T and
-// compares it to want with reflect.DeepEqual. See [assert.RequireDataJSON].
+// compares it to want with reflect.DeepEqual. See [sseparse.RequireDataJSON].
 func RequireDataJSON[T any](tb testing.TB, evt Event, want T) {
 	tb.Helper()
 
-	assert.RequireDataJSON(tb, evt, want)
+	sseparse.RequireDataJSON(tb, evt, want)
 }
