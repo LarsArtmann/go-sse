@@ -8,13 +8,14 @@ import (
 	"github.com/larsartmann/go-sse/sseparse/assert"
 )
 
-// This file re-exports the parsing and assertion core from
-// [github.com/larsartmann/go-sse/sseparse] so existing ssetest consumers keep
-// compiling unchanged. The parser lives in its own zero-dependency module so
-// non-HTTP consumers (unix-socket daemons, other SSE parsers wanting the WPT
-// corpus as a spec oracle) can adopt it without pulling go-sse,
-// go-branded-id, or go-error-family into their module graph. New code may
-// import sseparse directly; every symbol here delegates to it.
+// This file re-exports the parsing and assertion core — the parser from
+// [github.com/larsartmann/go-sse/sseparse], the TB helpers from its
+// [github.com/larsartmann/go-sse/sseparse/assert] sibling — so existing
+// ssetest consumers keep compiling unchanged. The parser lives in its own
+// zero-dependency module so non-HTTP consumers (unix-socket daemons, other
+// SSE parsers wanting the WPT corpus as a spec oracle) can adopt it without
+// pulling go-sse, go-branded-id, or go-error-family into their module graph.
+// New code may import sseparse directly; every symbol here delegates to it.
 
 // Event is an SSE event decoded from the wire format. See [sseparse.Event].
 type Event = sseparse.Event
