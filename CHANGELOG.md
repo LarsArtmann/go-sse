@@ -25,6 +25,21 @@ without changelog lines (`a5ff824`, `7776bc7`).
 
 ## [Unreleased]
 
+### Added
+
+- `sse.ReplayEvents(store EventStore, lastID EventID) ([]Event, error)` and `sse.ReplayFilteredEvents(store EventStore, lastID EventID, pred func(Event) bool) ([]Event, error)` — fetch-only counterparts to [`Replay`] and [`ReplayFiltered`], sharing the same `FilteredEventStore` pushdown, fallback post-filtering with panic recovery, and `sse.replay_store_failed` error wrapping without writing to a stream. Mediators that need the replayed events themselves (e.g. subscribe-before-replay exactly-once deduplication by event ID) no longer need to reimplement the replay fetch loop. Existing `Replay`/`ReplayFiltered` signatures are unchanged. Resolves [#19](https://github.com/LarsArtmann/go-sse/issues/19).
+- Coverage ratchet entry `sseparse/assert 100.0` in `docs/benchmarks/coverage-baseline.txt`, enforced by `nix run .#coverage-gate` and checked by `scripts/verify.sh`.
+
+## [sseparse/v0.3.0] - 2027-01-02
+
+### Changed (breaking)
+
+- **Package `sseparse` no longer imports `testing`**: the `testing.TB`-taking helpers (`MustReadEvents`, `MustReadNEvents`, `MustReadNextEvent`, `MustCorpus`, and all seven `Require*` assertions) moved to the sibling zero-dependency package [`github.com/larsartmann/go-sse/sseparse/assert`](sseparse/assert/). Production consumers importing `sseparse` (`ReadEvents`, `ReadNEvents`, `StreamReader`, `Corpus`) no longer link `testing` and `flag` into their binaries (`go list -deps` verified testing-free; guarded by `TestPackageSurfaceStaysTestingFree`). `ssetest` re-exports the full API unchanged by delegating to `sseparse/assert`. Resolves [#26](https://github.com/LarsArtmann/go-sse/issues/26).
+
+### Added
+
+- `(*sseparse.StreamReader).FlushPending() (Event, bool)` — opt-in retrieval of a final unterminated frame when the stream reaches clean EOF without a blank line (common on upstream LLM/SSE servers that close right after the last `data:` line). `ReadEvents` and default `StreamReader.Next` stay strictly WHATWG § 9.2.6 conformant (discarding pending data at EOF). `FlushPending` is one-shot, returns `false` before EOF or on scan error or data-less trailing frames, and carries the sticky `id:`/`retry:` state in effect at EOF. Resolves [#27](https://github.com/LarsArtmann/go-sse/issues/27).
+
 ### Changed
 
 - The DataStar activity-feed example moved to the companion library:
