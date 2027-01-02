@@ -78,6 +78,7 @@ func WithMaxLineBytes(maxBytes int) ReadOption {
 //     across frames, and each dispatched event reports the value in effect.
 //   - An incomplete final frame (no blank line before EOF) is discarded, per
 //     "Once the end of the file is reached, any pending data must be discarded".
+//     [StreamReader.FlushPending] surfaces such a frame on demand.
 //
 // A line whose bytes plus terminator no longer fit within
 // [DefaultMaxLineBytes] (1 MiB) fails the scan: the returned error wraps
@@ -152,13 +153,16 @@ func ReadNEvents(r io.Reader, count int, opts ...ReadOption) ([]Event, error) {
 // [ReadNEvents] multiple times, where each call creates and discards a new
 // scanner.
 //
-// Use [NewStreamReader] to create a reader, then call [StreamReader.Next] (or
-// the fatal [MustReadNextEvent] helper) for each event. The reader is not safe
-// for concurrent use; use it from a single goroutine.
+// Use [NewStreamReader] to create a reader, then call [StreamReader.Next] for
+// each event (the assert package's MustReadNextEvent wraps it for tests). When
+// the stream ends, [StreamReader.FlushPending] surfaces a final frame the
+// spec would otherwise discard. The reader is not safe for concurrent use;
+// use it from a single goroutine.
 type StreamReader struct {
 	parser  streamParser
 	scanner *bufio.Scanner
 	sent    int
+	eof     bool // set once the scanner reports a clean EOF
 }
 
 // NewStreamReader creates a [StreamReader] that parses the SSE wire format
@@ -179,6 +183,8 @@ func (sr *StreamReader) Next() (Event, error) {
 				return Event{}, fmt.Errorf("scan SSE stream: %w", err)
 			}
 
+			sr.eof = true
+
 			return Event{}, io.EOF
 		}
 
@@ -189,6 +195,33 @@ func (sr *StreamReader) Next() (Event, error) {
 	sr.sent++
 
 	return evt, nil
+}
+
+// FlushPending returns the frame the parser was still holding when the stream
+// ended without a terminating blank line. WHATWG § 9.2.6 discards such a
+// pending frame ("Once the end of the file is reached, any pending data must
+// be discarded"), and [Next] therefore reports io.EOF without dispatching it;
+// this method surfaces it for consumers that must account for those bytes
+// anyway (e.g. metering a stream whose server skips the final blank line).
+//
+// It reports false when nothing is pending: the stream ended on a blank line,
+// the pending frame carried no data: line (comments or id:/retry: fields
+// only), the scanner ended with an error rather than a clean EOF, or the
+// frame was already flushed (the flush is one-shot). Call it only after [Next]
+// returned io.EOF; mid-stream it reports false, so a stream still delivering
+// lines is never truncated early. The returned event carries the sticky
+// id:/retry: state in effect at EOF, exactly as a dispatched frame would.
+func (sr *StreamReader) FlushPending() (Event, bool) {
+if !sr.eof || len(sr.parser.frame.DataLines) == 0 {
+	return Event{}, false
+}
+
+evt := sr.parser.frame
+evt.ID = sr.parser.lastID
+evt.Retry = sr.parser.retry
+sr.parser.frame = Event{}
+
+return evt, true
 }
 
 // streamParser holds the spec-mandated parsing state of one event stream.
