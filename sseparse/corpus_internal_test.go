@@ -4,12 +4,14 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/larsartmann/go-sse/sseparse/assert"
 )
 
-// fatalTB captures Fatalf calls so MustCorpus's failure branch is testable
-// without aborting the test binary. Same pattern as the recordingTB in
-// assert_test.go, which lives in the external test package and therefore
-// cannot reach the package-internal corpusJSON var this needs to corrupt.
+// fatalTB captures Fatalf calls so the corpus-load failure path stays
+// testable end to end without aborting the test binary. Same pattern as the
+// recordingTB in the assert package's own tests; this copy lives in-package
+// because it needs to corrupt the package-internal corpusJSON var.
 type fatalTB struct {
 	testing.TB
 
@@ -49,11 +51,11 @@ func TestCorpus_DecodeFailure(t *testing.T) {
 }
 
 //nolint:paralleltest // mutates corpusJSON; parallel corpus readers must not observe it
-func TestMustCorpus_FatalsOnCorruptJSON(t *testing.T) {
+func TestAssertMustCorpus_FatalsOnCorruptJSON(t *testing.T) {
 	corruptCorpusForTest(t)
 
 	tb := &fatalTB{}
-	vectors := MustCorpus(tb)
+	vectors := assert.MustCorpus(tb)
 
 	if len(tb.fatals) != 1 {
 		t.Fatalf("MustCorpus recorded %d fatals, want 1: %v", len(tb.fatals), tb.fatals)
