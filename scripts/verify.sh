@@ -152,20 +152,21 @@ echo "==> AGENTS-facts assertion (documented values must match the tree)"
 lib_thr="$(awk '$1 == "library" { print $2 }' docs/benchmarks/coverage-baseline.txt)"
 ssetest_thr="$(awk '$1 == "ssetest" { print $2 }' docs/benchmarks/coverage-baseline.txt)"
 sseparse_thr="$(awk '$1 == "sseparse" { print $2 }' docs/benchmarks/coverage-baseline.txt)"
+sseparse_assert_thr="$(awk '$1 == "sseparse/assert" { print $2 }' docs/benchmarks/coverage-baseline.txt)"
 directive="$(echo "$directive_drift" | head -1)"
 facts_ok=1
-if [[ -z $lib_thr || -z $ssetest_thr || -z $sseparse_thr ]]; then
-  echo "FAIL: could not read coverage baselines from docs/benchmarks/coverage-baseline.txt — expected '<module> <pct>' lines for library/ssetest/sseparse." >&2
+if [[ -z $lib_thr || -z $ssetest_thr || -z $sseparse_thr || -z $sseparse_assert_thr ]]; then
+  echo "FAIL: could not read coverage baselines from docs/benchmarks/coverage-baseline.txt — expected '<module> <pct>' lines for library/ssetest/sseparse/sseparse/assert." >&2
   facts_ok=0
 else
-  if ! grep -qF "thresholds (library ${lib_thr}%, ssetest ${ssetest_thr}%, sseparse ${sseparse_thr}%)" AGENTS.md; then
-    echo "FAIL: AGENTS.md's coverage-threshold claim is stale — the ratchet baseline is ${lib_thr}/${ssetest_thr}/${sseparse_thr}." >&2
-    echo "      Fix: update the 'nix run .#coverage-gate' line in AGENTS.md to '(library ${lib_thr}%, ssetest ${ssetest_thr}%, sseparse ${sseparse_thr}%)'." >&2
+  if ! grep -qF "thresholds (library ${lib_thr}%, ssetest ${ssetest_thr}%, sseparse ${sseparse_thr}%, sseparse/assert ${sseparse_assert_thr}%)" AGENTS.md; then
+    echo "FAIL: AGENTS.md's coverage-threshold claim is stale — the ratchet baseline is ${lib_thr}/${ssetest_thr}/${sseparse_thr}/${sseparse_assert_thr}." >&2
+    echo "      Fix: update the 'nix run .#coverage-gate' line in AGENTS.md to '(library ${lib_thr}%, ssetest ${ssetest_thr}%, sseparse ${sseparse_thr}%, sseparse/assert ${sseparse_assert_thr}%)'." >&2
     facts_ok=0
   fi
-  if ! grep -qF "${lib_thr}/${ssetest_thr}/${sseparse_thr} thresholds" AGENTS.md; then
-    echo "FAIL: AGENTS.md's CI-gotcha threshold claim is stale — the ratchet baseline is ${lib_thr}/${ssetest_thr}/${sseparse_thr}." >&2
-    echo "      Fix: update the CI-gotcha bullet in AGENTS.md to 'the flake app's ${lib_thr}/${ssetest_thr}/${sseparse_thr} thresholds'." >&2
+  if ! grep -qF "${lib_thr}/${ssetest_thr}/${sseparse_thr}/${sseparse_assert_thr} thresholds" AGENTS.md; then
+    echo "FAIL: AGENTS.md's CI-gotcha threshold claim is stale — the ratchet baseline is ${lib_thr}/${ssetest_thr}/${sseparse_thr}/${sseparse_assert_thr}." >&2
+    echo "      Fix: update the CI-gotcha bullet in AGENTS.md to 'the flake app's ${lib_thr}/${ssetest_thr}/${sseparse_thr}/${sseparse_assert_thr} thresholds'." >&2
     facts_ok=0
   fi
 fi
@@ -177,7 +178,7 @@ if ! grep -qF "$policy_claim" AGENTS.md; then
   facts_ok=0
 fi
 if ((facts_ok == 0)); then exit 1; fi
-echo "    threshold (${lib_thr}/${ssetest_thr}/${sseparse_thr}) and directive (${directive}) claims match the tree"
+echo "    threshold (${lib_thr}/${ssetest_thr}/${sseparse_thr}/${sseparse_assert_thr}) and directive (${directive}) claims match the tree"
 
 echo "==> go vet"
 go vet ./...
