@@ -60,6 +60,18 @@ func TestCompatReExports(t *testing.T) {
 		}
 
 		ssetest.RequireEventType(t, second, "status")
+
+		pendingReader := ssetest.NewStreamReader(strings.NewReader("data: tail\n"))
+		if _, err := pendingReader.Next(); err == nil {
+			t.Fatal("expected EOF from unterminated single-frame stream")
+		}
+
+		pending, ok := pendingReader.FlushPending()
+		if !ok {
+			t.Fatal("expected FlushPending to surface unterminated tail")
+		}
+
+		ssetest.RequireData(t, pending, "tail")
 	})
 
 	t.Run("finders and debug output", func(t *testing.T) {

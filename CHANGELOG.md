@@ -25,6 +25,14 @@ without changelog lines (`a5ff824`, `7776bc7`).
 
 ## [Unreleased]
 
+## [ssetest/v0.6.0] - 2027-01-02
+
+### Changed
+
+- Bumped `github.com/larsartmann/go-sse/sseparse` from `v0.2.1` to `v0.3.0` and `github.com/larsartmann/go-sse` from `v0.6.2` to `v0.8.0`.
+- `ssetest/compat.go` re-exports the entire `sseparse` + `sseparse/assert` API unchanged (zero breaking changes for `ssetest` consumers: `MustReadEvents`, `MustReadNEvents`, `MustReadNextEvent`, and all `Require*` helpers delegate to `sseparse/assert`).
+- Because `type StreamReader = sseparse.StreamReader` is a type alias, `(*ssetest.StreamReader).FlushPending() (Event, bool)` is exposed automatically on `ssetest.StreamReader` (covered by `ssetest/compat_test.go`).
+
 ## [0.8.0] - 2027-01-02
 
 ### Added

@@ -13,5 +13,5 @@
   # `nix build .#checks.x86_64-linux.build`
   root = "sha256-i3ALaSvW8SB3mykMfmvxhNteMiciUjfO9OmuaK+0BMc=";
   # `nix build .#checks.x86_64-linux.build-ssetest`
-  ssetest = "sha256-YKz8GebvqWuTkj1hDfF8KG6mK087p/zRgxtKfzYyvS4=";
+  ssetest = "sha256-VjhWYe7Ls1kphLrJt09iBAYVrfmmrL0S4X6tL6ZOBho=";
 }
