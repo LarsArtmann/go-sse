@@ -36,32 +36,17 @@ type FilteredEventStore interface {
 // reconnects with a Last-Event-ID header, replay the events it missed.
 //
 // Returns the number of events replayed, or an error if the store fails or
-// writing fails.
+// writing fails. Mediators that need the replayed events themselves (e.g. to
+// forward them to a non-SSE sink, or to dedup on the replayed IDs after
+// subscribing) use [ReplayEvents] instead of reimplementing the store-read
+// loop.
 func Replay(stream *Stream, store EventStore, lastID EventID) (int, error) {
-	events, err := store.EventsAfter(lastID)
+	events, err := replayEvents(store, lastID)
 	if err != nil {
-		return 0, errorfamily.Wrapf(err, errorfamily.Rejection,
-			"sse.replay_store_failed",
-			"retrieve events after %q from store", lastID.Get())
+		return 0, err
 	}
 
-	for i, evt := range events {
-		err := stream.Send(evt)
-		if err != nil {
-			return i, errorfamily.Wrapf(
-				err,
-				errorfamily.Transient,
-				"sse.replay_failed",
-				"replay after %q: send event %q failed (sent %d of %d)",
-				lastID.Get(),
-				evt.Event,
-				i,
-				len(events),
-			)
-		}
-	}
-
-	return len(events), nil
+	return sendReplay(stream, "replay", lastID, events)
 }
 
 // ReplayFiltered replays only events matching pred from the store. If the store
@@ -77,7 +62,7 @@ func Replay(stream *Stream, store EventStore, lastID EventID) (int, error) {
 // When pred is nil, ReplayFiltered delegates to [Replay] (no filtering).
 //
 // Returns the number of events replayed, or an error if the store fails or
-// writing fails.
+// writing fails. The fetch-only variant is [ReplayFilteredEvents].
 func ReplayFiltered(
 	stream *Stream,
 	store EventStore,
@@ -88,33 +73,88 @@ func ReplayFiltered(
 		return Replay(stream, store, lastID)
 	}
 
-	var events []Event
+	events, err := replayFilteredEvents(store, lastID, pred)
+	if err != nil {
+		return 0, err
+	}
 
+	return sendReplay(stream, "replay filtered", lastID, events)
+}
+
+// ReplayEvents returns the events [Replay] would send to a client
+// reconnecting with the given Last-Event-ID: everything the store holds
+// strictly after lastID, ascending by event ID, unsent. Mediators call this
+// instead of reimplementing the store-read loop — the error contract is
+// Replay's: a store failure wraps as sse.replay_store_failed (Rejection).
+// Pair the result with [Stream.Send] when it must go to a stream.
+func ReplayEvents(store EventStore, lastID EventID) ([]Event, error) {
+	return replayEvents(store, lastID)
+}
+
+// ReplayFilteredEvents returns the events [ReplayFiltered] would send:
+// everything strictly after lastID matching pred, ascending by event ID,
+// unsent. The predicate semantics are identical — pushed into the store query
+// when the store implements [FilteredEventStore], otherwise applied as an
+// in-memory post-filter with panic recovery — and a nil pred degenerates to
+// [ReplayEvents].
+func ReplayFilteredEvents(store EventStore, lastID EventID, pred func(Event) bool) ([]Event, error) {
+	if pred == nil {
+		return ReplayEvents(store, lastID)
+	}
+
+	return replayFilteredEvents(store, lastID, pred)
+}
+
+// replayEvents fetches the replay set for lastID with Replay's store-error
+// wrapping. Shared by [Replay] and [ReplayEvents].
+func replayEvents(store EventStore, lastID EventID) ([]Event, error) {
+	events, err := store.EventsAfter(lastID)
+	if err != nil {
+		return nil, errorfamily.Wrapf(err, errorfamily.Rejection,
+			"sse.replay_store_failed",
+			"retrieve events after %q from store", lastID.Get())
+	}
+
+	return events, nil
+}
+
+// replayFilteredEvents fetches the filtered replay set for lastID with
+// ReplayFiltered's predicate semantics and store-error wrapping. Shared by
+// [ReplayFiltered] and [ReplayFilteredEvents].
+func replayFilteredEvents(store EventStore, lastID EventID, pred func(Event) bool) ([]Event, error) {
 	if filtered, ok := store.(FilteredEventStore); ok {
-		var err error
-
-		events, err = filtered.EventsAfterFiltered(lastID, pred)
+		events, err := filtered.EventsAfterFiltered(lastID, pred)
 		if err != nil {
-			return 0, errorfamily.Wrapf(err, errorfamily.Rejection,
+			return nil, errorfamily.Wrapf(err, errorfamily.Rejection,
 				"sse.replay_store_failed",
 				"retrieve filtered events after %q from store (%T)", lastID.Get(), filtered)
 		}
-	} else {
-		all, err := store.EventsAfter(lastID)
-		if err != nil {
-			return 0, errorfamily.Wrapf(err, errorfamily.Rejection,
-				"sse.replay_store_failed",
-				"retrieve events after %q from store (%T)", lastID.Get(), store)
-		}
 
-		events = make([]Event, 0, len(all))
-		for _, evt := range all {
-			if safePredCall(pred, evt) {
-				events = append(events, evt)
-			}
+		return events, nil
+	}
+
+	all, err := store.EventsAfter(lastID)
+	if err != nil {
+		return nil, errorfamily.Wrapf(err, errorfamily.Rejection,
+			"sse.replay_store_failed",
+			"retrieve events after %q from store (%T)", lastID.Get(), store)
+	}
+
+	events := make([]Event, 0, len(all))
+	for _, evt := range all {
+		if safePredCall(pred, evt) {
+			events = append(events, evt)
 		}
 	}
 
+	return events, nil
+}
+
+// sendReplay writes the fetched replay set to the stream. Shared by [Replay]
+// and [ReplayFiltered]; label names the replay kind in the failure message
+// ("replay" / "replay filtered"). Returns the number of events sent before a
+// write failure, or the total on success.
+func sendReplay(stream *Stream, label string, lastID EventID, events []Event) (int, error) {
 	for i, evt := range events {
 		err := stream.Send(evt)
 		if err != nil {
@@ -122,7 +162,8 @@ func ReplayFiltered(
 				err,
 				errorfamily.Transient,
 				"sse.replay_failed",
-				"replay filtered after %q: send event %q failed (sent %d of %d)",
+				"%s after %q: send event %q failed (sent %d of %d)",
+				label,
 				lastID.Get(),
 				evt.Event,
 				i,
