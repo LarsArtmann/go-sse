@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/larsartmann/go-sse/sseparse"
+	"github.com/larsartmann/go-sse/sseparse/assert"
 )
 
 func TestStreamReader_SequentialReads(t *testing.T) {
@@ -121,35 +122,5 @@ func TestStreamReader_FailingReader(t *testing.T) {
 
 	if !errors.Is(err, errTestReadFailure) {
 		t.Errorf("scan failure should wrap the underlying reader error: got %v", err)
-	}
-}
-
-func TestMustReadNextEvent(t *testing.T) {
-	t.Parallel()
-
-	reader := sseparse.NewStreamReader(strings.NewReader("event: ping\ndata: pong\n\n"))
-
-	evt := sseparse.MustReadNextEvent(t, reader)
-	if evt.Type != "ping" {
-		t.Errorf("type: got %q, want %q", evt.Type, "ping")
-	}
-
-	if evt.Data() != "pong" {
-		t.Errorf("data: got %q, want %q", evt.Data(), "pong")
-	}
-}
-
-// TestMustReadNextEvent_Failure pins the must-helper's fatal path: a failing
-// reader surfaces as a tb.Fatalf (via recordingTB, which also proves the
-// helper works with any testing.TB, not just *testing.T).
-func TestMustReadNextEvent_Failure(t *testing.T) {
-	t.Parallel()
-
-	tb := &recordingTB{}
-
-	evt := sseparse.MustReadNextEvent(tb, sseparse.NewStreamReader(failingReader{}))
-
-	if len(tb.fatals) != 1 || !strings.Contains(tb.fatals[0], "read SSE event") {
-		t.Errorf("expected read-failure fatal; got %v (event %+v)", tb.fatals, evt)
 	}
 }
