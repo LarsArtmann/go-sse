@@ -6,7 +6,6 @@ import (
 	"io"
 	"strconv"
 	"strings"
-	"testing"
 )
 
 const (
@@ -147,36 +146,6 @@ func ReadNEvents(r io.Reader, count int, opts ...ReadOption) ([]Event, error) {
 	return parser.events, nil
 }
 
-// MustReadEvents is like [ReadEvents] but calls t.Fatal on error. Accepts
-// [testing.TB], so it works with *testing.T, *testing.B, and GinkgoT().
-func MustReadEvents(tb testing.TB, r io.Reader, opts ...ReadOption) []Event {
-	tb.Helper()
-
-	events, err := ReadEvents(r, opts...)
-	if err != nil {
-		tb.Fatalf("read SSE events: %v", err)
-	}
-
-	return events
-}
-
-// MustReadNEvents is like [ReadNEvents] but calls t.Fatal on error.
-// Use this with streaming SSE connections that do not close on their own.
-// Accepts [testing.TB], so it works with *testing.T, *testing.B, and GinkgoT().
-//
-// For repeated reads on the same live stream, prefer [StreamReader] +
-// [MustReadNextEvent] to avoid losing buffered data between calls.
-func MustReadNEvents(tb testing.TB, r io.Reader, count int, opts ...ReadOption) []Event {
-	tb.Helper()
-
-	events, err := ReadNEvents(r, count, opts...)
-	if err != nil {
-		tb.Fatalf("read %d SSE events: %v", count, err)
-	}
-
-	return events
-}
-
 // StreamReader reads SSE events from a live stream one at a time. It wraps a
 // single [bufio.Scanner], so it can be called repeatedly on the same
 // connection without losing buffered data — the key advantage over calling
@@ -220,19 +189,6 @@ func (sr *StreamReader) Next() (Event, error) {
 	sr.sent++
 
 	return evt, nil
-}
-
-// MustReadNextEvent reads the next event from sr and calls tb.Fatal on error.
-// Accepts [testing.TB], so it works with *testing.T, *testing.B, and GinkgoT().
-func MustReadNextEvent(tb testing.TB, sr *StreamReader) Event {
-	tb.Helper()
-
-	evt, err := sr.Next()
-	if err != nil {
-		tb.Fatalf("read SSE event: %v", err)
-	}
-
-	return evt
 }
 
 // streamParser holds the spec-mandated parsing state of one event stream.

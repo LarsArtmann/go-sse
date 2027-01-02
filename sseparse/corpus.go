@@ -4,7 +4,6 @@ import (
 	_ "embed"
 	"encoding/json/v2"
 	"fmt"
-	"testing"
 )
 
 // corpusJSON is the exported conformance corpus: the transcribed WPT
@@ -79,19 +78,4 @@ func Corpus() ([]ConformanceVector, error) {
 	}
 
 	return vectors, nil
-}
-
-// MustCorpus is like [Corpus] but calls tb.Fatal on error. Accepts
-// [testing.TB], so it works with *testing.T, *testing.B, and GinkgoT(). The
-// embedded corpus is fixed at compile time, so in practice this never fails;
-// it fails only if the checked-in JSON is corrupt, which CI catches.
-func MustCorpus(tb testing.TB) []ConformanceVector {
-	tb.Helper()
-
-	vectors, err := Corpus()
-	if err != nil {
-		tb.Fatalf("load WPT format corpus: %v", err)
-	}
-
-	return vectors
 }
