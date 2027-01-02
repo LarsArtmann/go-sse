@@ -348,6 +348,8 @@
               check ssetest "$scov"
               pcov="$(cd sseparse && measure /tmp/sseparse-cov ./...)"
               check sseparse "$pcov"
+              pacov="$(cd sseparse && measure /tmp/sseparse-assert-cov ./assert)"
+              check sseparse/assert "$pacov"
               echo "OK"
             '';
 
