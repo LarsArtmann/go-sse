@@ -16,3 +16,4 @@
 library 100.0
 ssetest 100.0
 sseparse 100.0
+sseparse/assert 100.0
