@@ -54,10 +54,10 @@ jobs:
       - uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           # Pin to the SAME version nixpkgs ships (`pkgs.golangci-lint` in
-          # flake.nix — currently 2.14.0) so local and CI lint agree; a skew
-          # let a goconst counting difference between 2.12 and 2.13 pass
-          # locally and fail CI. scripts/verify.sh cross-checks this pin
-          # against the local binary. Also built with a recent Go, which is
+          # flake.nix — tracked by flake.lock, currently 2.16.0) so local and
+          # CI lint agree; a skew let a goconst counting difference between
+          # 2.12 and 2.13 pass locally and fail CI. scripts/verify.sh
+          # cross-checks this pin against the local binary. Also built with a recent Go, which is
           # required because go.mod's `go` directive is 1.27.1. `version:
           # latest` resolved to v1.64.8 (built with Go 1.24) inside the
           # action's vendored fallback, which then refuses to load the config
@@ -67,16 +67,16 @@ jobs:
           # We also need action v7 because v6 refuses golangci-lint v2
           # versions entirely ("golangci-lint v2 is not supported by
           # golangci-lint-action v6").
-          version: v2.15.0
+          version: v2.16.0
       - uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
-          version: v2.15.0
+          version: v2.16.0
           working-directory: ssetest
         env:
           GOWORK: "off"
       - uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
-          version: v2.15.0
+          version: v2.16.0
           working-directory: sseparse
         env:
           GOWORK: "off"
@@ -153,7 +153,7 @@ jobs:
       # @version form (not module mode): templ's cmd needs extra deps that are
       # intentionally absent from go.sum; the version stays pinned to the
       # dependency the examples were generated with.
-      - run: go run github.com/a-h/templ/cmd/templ@v0.3.1100 generate -check
+      - run: go run github.com/a-h/templ/cmd/templ@v0.3.1118 generate -check
       # The corpus is generated data, and its generator and byte-form gate
       # must share one encoder. Running the generator has to be a no-op; a
       # diff means they disagree and TestCorpusJSONIsCanonical flips on the
@@ -203,21 +203,19 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      # Scans against the Go nixpkgs ships (the same toolchain the devShell
+      # and the Nix job verify), so the standing posture "a stdlib advisory
+      # resolves with the next nixpkgs bump" is true in CI too: setup-go
+      # resolved go1.27.4 while nixpkgs already carried go1.27.5 (GO-2026-7052
+      # kept master red on 2027-01-02). The govulncheck CLI version is pinned
+      # by flake.lock, never `latest`.
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         with:
-          go-version-file: go.mod
-      # Pinned to v1.7.0: the lint job documents why `latest` is unacceptable
-      # one job above; vulncheck must not repeat that anti-pattern.
-      - run: go install golang.org/x/vuln/cmd/govulncheck@v1.8.0
-      - run: govulncheck ./...
-      - run: govulncheck ./...
-        working-directory: ssetest
-        env:
-          GOWORK: off
-      - run: govulncheck ./...
-        working-directory: sseparse
-        env:
-          GOWORK: off
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          nix develop .#ci -c govulncheck ./...
+          (cd ssetest && nix develop ..#ci -c govulncheck ./...)
+          (cd sseparse && nix develop ..#ci -c govulncheck ./...)
 
   fuzz:
     name: Fuzz

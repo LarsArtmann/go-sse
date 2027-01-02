@@ -238,6 +238,7 @@
             packages = [
               goPkg
               pkgs.golangci-lint
+              pkgs.govulncheck
             ];
 
             GOWORK = "off";

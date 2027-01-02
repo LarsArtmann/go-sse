@@ -11,7 +11,7 @@
 # `nix` reports. `buildflow -s nix-hash-fix --fix` does the same job.
 {
   # `nix build .#checks.x86_64-linux.build`
-  root = "sha256-t65CSNftAmmJ5UXk9T8Npz/iM2D4BxdjqovA3hLNfEo=";
+  root = "sha256-i3ALaSvW8SB3mykMfmvxhNteMiciUjfO9OmuaK+0BMc=";
   # `nix build .#checks.x86_64-linux.build-ssetest`
-  ssetest = "sha256-EIHJSU3VhrS9fNEVH/1COR3vb92hWVsmaJRqbZ20Ew8=";
+  ssetest = "sha256-YKz8GebvqWuTkj1hDfF8KG6mK087p/zRgxtKfzYyvS4=";
 }
