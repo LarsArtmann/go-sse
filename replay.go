@@ -97,7 +97,11 @@ func ReplayEvents(store EventStore, lastID EventID) ([]Event, error) {
 // when the store implements [FilteredEventStore], otherwise applied as an
 // in-memory post-filter with panic recovery — and a nil pred degenerates to
 // [ReplayEvents].
-func ReplayFilteredEvents(store EventStore, lastID EventID, pred func(Event) bool) ([]Event, error) {
+func ReplayFilteredEvents(
+	store EventStore,
+	lastID EventID,
+	pred func(Event) bool,
+) ([]Event, error) {
 	if pred == nil {
 		return ReplayEvents(store, lastID)
 	}
@@ -121,7 +125,11 @@ func replayEvents(store EventStore, lastID EventID) ([]Event, error) {
 // replayFilteredEvents fetches the filtered replay set for lastID with
 // ReplayFiltered's predicate semantics and store-error wrapping. Shared by
 // [ReplayFiltered] and [ReplayFilteredEvents].
-func replayFilteredEvents(store EventStore, lastID EventID, pred func(Event) bool) ([]Event, error) {
+func replayFilteredEvents(
+	store EventStore,
+	lastID EventID,
+	pred func(Event) bool,
+) ([]Event, error) {
 	if filtered, ok := store.(FilteredEventStore); ok {
 		events, err := filtered.EventsAfterFiltered(lastID, pred)
 		if err != nil {
