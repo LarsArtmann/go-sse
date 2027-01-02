@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/larsartmann/go-sse/sseparse"
+	"github.com/larsartmann/go-sse/sseparse/assert"
 )
 
 // TestParserChunkBoundaryIndependence runs the entire conformance corpus
@@ -22,7 +23,7 @@ func TestParserChunkBoundaryIndependence(t *testing.T) {
 	t.Parallel()
 
 	for _, chunkSize := range []int{1, 2, 3, 5, 7, 4096} {
-		for _, tc := range sseparse.MustCorpus(t) {
+		for _, tc := range assert.MustCorpus(t) {
 			t.Run(tc.Name, func(t *testing.T) {
 				t.Parallel()
 
@@ -83,7 +84,7 @@ func TestParserCRLFSplitAcrossReads(t *testing.T) {
 			t.Fatalf("read events: %v", err)
 		}
 
-		sseparse.RequireEventCount(t, events, 1)
+		assert.RequireEventCount(t, events, 1)
 
 		if got := events[0].Data(); got != "x\ny" {
 			t.Errorf("data: got %q, want %q (CRLF must not dispatch early)", got, "x\ny")
@@ -102,7 +103,7 @@ func TestParserCRLFSplitAcrossReads(t *testing.T) {
 			t.Fatalf("read events: %v", err)
 		}
 
-		sseparse.RequireEventCount(t, events, 1)
+		assert.RequireEventCount(t, events, 1)
 
 		if got := events[0].Data(); got != "x\ny" {
 			t.Errorf("data: got %q, want %q", got, "x\ny")
@@ -117,8 +118,8 @@ func TestParserCRLFSplitAcrossReads(t *testing.T) {
 			t.Fatalf("read events: %v", err)
 		}
 
-		sseparse.RequireEventCount(t, events, 1)
-		sseparse.RequireData(t, events[0], "x")
+		assert.RequireEventCount(t, events, 1)
+		assert.RequireData(t, events[0], "x")
 	})
 }
 
@@ -160,10 +161,10 @@ func TestParserBOMSplitAcrossReads(t *testing.T) {
 					t.Fatalf("%s (chunk %d): read events: %v", tc.name, chunkSize, err)
 				}
 
-				sseparse.RequireEventCount(t, events, tc.wantCount)
+				assert.RequireEventCount(t, events, tc.wantCount)
 
 				if tc.wantCount > 0 {
-					sseparse.RequireData(t, events[0], tc.wantData)
+					assert.RequireData(t, events[0], tc.wantData)
 				}
 			})
 		}

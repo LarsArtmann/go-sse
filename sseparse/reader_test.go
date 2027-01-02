@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/larsartmann/go-sse/sseparse"
+	"github.com/larsartmann/go-sse/sseparse/assert"
 )
 
 var errTestReadFailure = errors.New("test: simulated read failure")
@@ -82,10 +83,10 @@ func TestReadEvents_CRLFLineEndings(t *testing.T) {
 		t.Fatalf("read events: %v", err)
 	}
 
-	sseparse.RequireEventCount(t, events, 1)
-	sseparse.RequireEventType(t, events[0], "feed")
-	sseparse.RequireEventID(t, events[0], "7")
-	sseparse.RequireData(t, events[0], "hello")
+	assert.RequireEventCount(t, events, 1)
+	assert.RequireEventType(t, events[0], "feed")
+	assert.RequireEventID(t, events[0], "7")
+	assert.RequireData(t, events[0], "hello")
 }
 
 // TestReadEvents_IncompleteFinalFrameDiscarded pins spec § 9.2.6: "Once the
@@ -111,8 +112,8 @@ func TestReadEvents_IncompleteFinalFrameDiscarded(t *testing.T) {
 		t.Fatalf("read events: %v", err)
 	}
 
-	sseparse.RequireEventCount(t, events, 1)
-	sseparse.RequireData(t, events[0], "tail")
+	assert.RequireEventCount(t, events, 1)
+	assert.RequireData(t, events[0], "tail")
 }
 
 // TestReadEvents_DatalessFramesNeverDispatch guards the SSE-spec rule that
@@ -133,8 +134,8 @@ func TestReadEvents_DatalessFramesNeverDispatch(t *testing.T) {
 		t.Fatalf("read events: %v", err)
 	}
 
-	sseparse.RequireEventCount(t, events, 1)
-	sseparse.RequireData(t, events[0], "real")
+	assert.RequireEventCount(t, events, 1)
+	assert.RequireData(t, events[0], "real")
 }
 
 func TestReadEvents_Empty(t *testing.T) {
@@ -158,8 +159,8 @@ func TestReadEvents_InvalidRetryIgnored(t *testing.T) {
 		t.Fatalf("read events: %v", err)
 	}
 
-	sseparse.RequireEventCount(t, events, 1)
-	sseparse.RequireRetry(t, events[0], 0)
+	assert.RequireEventCount(t, events, 1)
+	assert.RequireRetry(t, events[0], 0)
 }
 
 func TestReadEvents_FailingReader_WrapsUnderlying(t *testing.T) {
@@ -191,7 +192,7 @@ func TestReadNEvents_ReturnsBeforeEOF(t *testing.T) {
 		t.Fatalf("read 2 events: %v", err)
 	}
 
-	sseparse.RequireEventCount(t, events, 2)
+	assert.RequireEventCount(t, events, 2)
 
 	if got := events[0].Data(); got != "1" {
 		t.Errorf("event[0]: got %q, want %q", got, "1")
@@ -221,7 +222,7 @@ func TestReadNEvents_FewerThanRequested(t *testing.T) {
 		t.Fatalf("read events: %v", err)
 	}
 
-	sseparse.RequireEventCount(t, events, 2)
+	assert.RequireEventCount(t, events, 2)
 }
 
 func TestReadNEvents_ErrorAfterEventsIsCleanClose(t *testing.T) {
@@ -234,7 +235,7 @@ func TestReadNEvents_ErrorAfterEventsIsCleanClose(t *testing.T) {
 		t.Fatalf("error after collected events should be a clean close: %v", err)
 	}
 
-	sseparse.RequireEventCount(t, events, 1)
+	assert.RequireEventCount(t, events, 1)
 }
 
 func TestReadNEvents_FailingReader(t *testing.T) {

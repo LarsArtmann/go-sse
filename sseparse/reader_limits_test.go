@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/larsartmann/go-sse/sseparse"
+	"github.com/larsartmann/go-sse/sseparse/assert"
 )
 
 // lineOfLen returns a data line ("data:" + fill) of exactly totalLen bytes,
@@ -34,7 +35,7 @@ func TestReadEvents_LineCapDefault(t *testing.T) {
 			t.Fatalf("line under cap should parse: %v", err)
 		}
 
-		sseparse.RequireEventCount(t, events, 1)
+		assert.RequireEventCount(t, events, 1)
 	})
 
 	t.Run("line at cap fails", func(t *testing.T) {
@@ -86,7 +87,7 @@ func TestReadEvents_WithMaxLineBytes(t *testing.T) {
 			t.Fatalf("128-byte line under 256-byte cap should parse: %v", err)
 		}
 
-		sseparse.RequireEventCount(t, events, 1)
+		assert.RequireEventCount(t, events, 1)
 	})
 
 	t.Run("non-positive keeps default", func(t *testing.T) {
@@ -100,7 +101,7 @@ func TestReadEvents_WithMaxLineBytes(t *testing.T) {
 			t.Fatalf("64-byte line with non-positive option (default kept) should parse: %v", err)
 		}
 
-		sseparse.RequireEventCount(t, events, 1)
+		assert.RequireEventCount(t, events, 1)
 	})
 }
 

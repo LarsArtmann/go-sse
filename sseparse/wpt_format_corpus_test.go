@@ -23,6 +23,7 @@ import (
 	"testing"
 
 	"github.com/larsartmann/go-sse/sseparse"
+	"github.com/larsartmann/go-sse/sseparse/assert"
 )
 
 // TestWPTFormatCorpus runs every conformance vector through the reader and
@@ -30,7 +31,7 @@ import (
 func TestWPTFormatCorpus(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range sseparse.MustCorpus(t) {
+	for _, tc := range assert.MustCorpus(t) {
 		t.Run(tc.Name, func(t *testing.T) {
 			t.Parallel()
 
@@ -56,7 +57,7 @@ const minCorpusVectors = 25
 func TestCorpusIntegrity(t *testing.T) {
 	t.Parallel()
 
-	vectors := sseparse.MustCorpus(t)
+	vectors := assert.MustCorpus(t)
 
 	if len(vectors) < minCorpusVectors {
 		t.Fatalf(
@@ -121,7 +122,7 @@ func TestCorpusJSONIsCanonical(t *testing.T) {
 	}
 
 	canon, err := json.Marshal(
-		sseparse.MustCorpus(t),
+		assert.MustCorpus(t),
 		jsontext.WithIndentPrefix(""),
 		jsontext.WithIndent("  "),
 	)

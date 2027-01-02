@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/larsartmann/go-sse/sseparse"
+	"github.com/larsartmann/go-sse/sseparse/assert"
 )
 
 // ExampleReadEvents demonstrates parsing raw SSE wire output into assertable
@@ -53,8 +54,8 @@ func ExampleEventsString() {
 func ExampleRequireDataJSON() { //nolint:testableexamples // compile-only: no live *testing.T inside an example
 	var tb testing.TB
 
-	events := sseparse.MustReadEvents(tb, strings.NewReader(
+	events := assert.MustReadEvents(tb, strings.NewReader(
 		"event: status\ndata: {\"done\": true}\n\n"))
 
-	sseparse.RequireDataJSON(tb, events[0], map[string]any{"done": true})
+	assert.RequireDataJSON(tb, events[0], map[string]any{"done": true})
 }
